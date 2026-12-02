@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地球物理重力異常計算解析 — 習題 8-2</title>
+    <!-- 引入 MathJax 支援高品質數學公式渲染 -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f4f7f9;
+            --card-bg: #ffffff;
+            --primary: #1e3a8a;
+            --primary-light: #eff6ff;
+            --secondary: #0f766e;
+            --secondary-light: #f0fdfa;
+            --accent: #d97706;
+            --accent-light: #fffbeb;
+            --text-main: #1e293b;
+            --text-muted: #475569;
+            --border-color: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.75;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f766e 100%);
+            color: white;
+            padding: 2.5rem 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        header .badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        header h1 {
+            font-size: 1.85rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: #e2e8f0;
+            font-size: 1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 2rem;
+            margin-bottom: 1.75rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 2px solid var(--primary-light);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1.25rem 0;
+        }
+
+        .data-item {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 0.9rem 1.1rem;
+            border-radius: 8px;
+        }
+
+        .data-item .label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .data-item .value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-top: 0.2rem;
+        }
+
+        .problem-list {
+            margin-top: 1rem;
+            padding-left: 1.25rem;
+        }
+
+        .problem-list li {
+            margin-bottom: 0.6rem;
+        }
+
+        .concept-box {
+            background: var(--secondary-light);
+            border: 1px solid #ccfbf1;
+            border-left: 5px solid var(--secondary);
+            border-radius: 10px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .concept-box h3 {
+            color: var(--secondary);
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .step-block {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            background: #fcfdfe;
+        }
+
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .step-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .step-tag {
+            background: var(--primary);
+            color: white;
+            font-size: 0.8rem;
+            padding: 0.2rem 0.65rem;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .reason-note {
+            background: var(--accent-light);
+            border-left: 4px solid var(--accent);
+            padding: 0.85rem 1.1rem;
+            border-radius: 6px;
+            margin: 0.75rem 0;
+            font-size: 0.95rem;
+            color: #78350f;
+        }
+
+        .formula-box {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 0.75rem 0;
+            overflow-x: auto;
+            text-align: center;
+        }
+
+        .calc-process {
+            font-size: 0.96rem;
+            color: var(--text-muted);
+            margin: 0.75rem 0;
+            padding-left: 0.75rem;
+            border-left: 2px solid #cbd5e1;
+        }
+
+        .result-pill {
+            display: inline-block;
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.05rem;
+            padding: 0.45rem 1rem;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+
+        table.summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.95rem;
+        }
+
+        table.summary-table th,
+        table.summary-table td {
+            padding: 0.85rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        table.summary-table th {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        table.summary-table tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border-color);
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 2rem;
+            padding-bottom: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 1rem 0.5rem; }
+            .card { padding: 1.25rem; }
+            header { padding: 1.75rem 1.25rem; }
+            header h1 { font-size: 1.45rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 頁首 -->
+    <header>
+        <div class="badge">地球物理學 · 重力探勘 (Gravity Prospecting)</div>
+        <h1>習題 8-2：陸地與海洋重力異常計算全解析</h1>
+        <p>從基礎觀測數據出發，完整理解理論重力、自由空間校正、布蓋校正與地質意義</p>
+    </header>
+
+    <!-- 一、中文題目說明 -->
+    <section class="card">
+        <h2 class="card-title">📌 一、中文題目與已知條件</h2>
+        <p><strong>題目敘述：</strong>已知某一重力測站（Gravity Station）的觀測資料如下：</p>
+        
+        <div class="data-grid">
+            <div class="data-item">
+                <div class="label">測站緯度 (Latitude, $\phi$)</div>
+                <div class="value">48.1195° N</div>
+            </div>
+            <div class="data-item">
+                <div class="label">測站經度 (Longitude, $\lambda$)</div>
+                <div class="value">12.1878° E</div>
+            </div>
+            <div class="data-item">
+                <div class="label">測站高程 (Elevation, $h$)</div>
+                <div class="value">487.9 m</div>
+            </div>
+            <div class="data-item">
+                <div class="label">觀測重力值 ($g_{	ext{obs}}$)</div>
+                <div class="value">980,717.39 mGal</div>
+            </div>
+        </div>
+
+        <ul class="problem-list">
+            <li><strong>(a) 陸地測站計算：</strong>請依序計算該測站的：
+                <strong>(i)</strong> 理論重力（Theoretical gravity）；
+                <strong>(ii)</strong> 自由空間校正（Free-air correction）；
+                <strong>(iii)</strong> 布蓋校正（Bouguer correction）；
+                <strong>(iv)</strong> 自由空間重力異常（Free-air gravity anomaly）；以及
+                <strong>(v)</strong> 布蓋重力異常（Bouguer gravity anomaly）。
+            </li>
+            <li><strong>(b) 海洋測站情境推演：</strong>假設 (a) 小題中的重力測站具有<strong>完全相同的緯度、經度與觀測重力值</strong>，但位置改在<strong>海平面上</strong>，且測站正下方的水深為 $487.9	ext{ m}$。請重新計算此情境下的「自由空間重力異常」與「布蓋重力異常」。</li>
+        </ul>
+    </section>
+
+    <!-- 二、核心物理想法 -->
+    <section class="card">
+        <h2 class="card-title">💡 二、核心物理想法與解題邏輯</h2>
+        
+        <div class="concept-box">
+            <h3>1. 為什麼不能直接用「觀測重力」判斷地下構造？</h3>
+            <p>地球物理學家測量重力，目的是尋找地下岩層密度不均勻所造成的微弱訊號（例如礦體、油氣構造或地殼厚度變化）。然而，重力儀在野外測得的數值 $g_{	ext{obs}}$ 混雜了三個巨大的「已知背景干擾」：<strong>測站緯度不同</strong>（地球自轉與扁率）、<strong>測站海拔高度不同</strong>（距離地心遠近）、以及<strong>測站腳下多出來的山體岩石質量</strong>。我們必須透過一連串「校正」，將所有測站歸算到同一個基準面（海平面），剩下的差值才是真正反映地下地質的<strong>「重力異常」</strong>。</p>
+        </div>
+
+        <div class="concept-box">
+            <h3>2. 參數取捨與標準常數設定</h3>
+            <p>本題（出自 William Lowrie <em>Fundamentals of Geophysics</em>）計算時採用地球物理標準設定：</p>
+            <ul style="margin-left: 1.5rem; margin-top: 0.4rem;">
+                <li><strong>經度（$12.1878^\circ	ext{ E}$）不參與計算：</strong>理想參考地球為旋轉橢球體，重力場具有東西向對稱性，僅隨緯度變化。</li>
+                <li><strong>大陸地殼平均密度（$ho_c$）：</strong>題目未額外指定時，標準花崗岩質大陸地殼密度取 $2.67	ext{ g/cm}^3$（即 $2670	ext{ kg/m}^3$）。</li>
+                <li><strong>海水平均密度（$ho_w$）：</strong>海洋情境計算時，標準海水密度取 $1.03	ext{ g/cm}^3$（即 $1030	ext{ kg/m}^3$）。</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- 三、第 (a) 小題詳細步驟 -->
+    <section class="card">
+        <h2 class="card-title">🧮 三、第 (a) 小題：陸地測站完整解題步驟</h2>
+
+        <!-- Step i -->
+        <div class="step-block">
+            <div class="step-header">
+                <span class="step-title">(i) 理論重力 (Theoretical Gravity, $g_{	ext{th}}$)</span>
+                <span class="step-tag">步驟 1：緯度效應基準</span>
+            </div>
+            <div class="reason-note">
+                <strong>物理原因：</strong>地球因自轉產生離心力（赤道最大、兩極為零），且地球呈赤道略鼓的橢球體（兩極半徑較短、更靠近地心），導致海平面上的標準重力隨緯度增加而變大。
+            </div>
+            <div class="formula-box">
+                <strong>1967 國際重力公式 (IGF 1967)：</strong>
+                $$g_{	ext{th}} = 978,031.85 	imes \left( 1 + 0.005278895 \sin^2\phi + 0.000023462 \sin^4\phi ight) 	ext{ mGal}$$
+            </div>
+            <div class="calc-process">
+                <p>代入測站緯度 $\phi = 48.1195^\circ$：</p>
+                <p>• $\sin(48.1195^\circ) pprox 0.744539$</p>
+                <p>• $\sin^2\phi pprox 0.554338$，$\sin^4\phi pprox 0.307291$</p>
+                <p>• $g_{	ext{th}} = 978,031.85 	imes (1 + 0.005278895 	imes 0.554338 + 0.000023462 	imes 0.307291)$</p>
+                <p>• $g_{	ext{th}} = 978,031.85 	imes 1.0029335 pprox 980,900.91	ext{ mGal}$</p>
+                <p style="font-size: 0.85rem; color: #64748b; margin-top: 0.3rem;">（註：若使用 1980 WGS84 公式 $978032.7(1 + 0.0053024\sin^2\phi - 0.0000058\sin^2 2\phi)$，結果約為 $980,901.85	ext{ mGal}$，差異僅約 $0.94	ext{ mGal}$。）</p>
+            </div>
+            <div class="result-pill">結果 (i)：g_th = 980,900.91 mGal</div>
+        </div>
+
+        <!-- Step ii -->
+        <div class="step-block">
+            <div class="step-header">
+                <span class="step-title">(ii) 自由空間校正 (Free-Air Correction, $\Delta g_{	ext{FA}}$)</span>
+                <span class="step-tag">步驟 2：高度距離補償</span>
+            </div>
+            <div class="reason-note">
+                <strong>物理原因：</strong>測站位於海拔 $487.9	ext{ m}$ 處，比海平面更遠離地心。根據萬有引力平方反比定律，距離地心越遠重力越弱（每升高 $1	ext{ m}$ 重力減少約 $0.3086	ext{ mGal}$）。為了把測站還原到海平面，必須<strong>加回</strong>這段高度損失的重力，因此海平面以上測站的自由空間校正恆為<strong>正值</strong>。
+            </div>
+            <div class="formula-box">
+                $$\Delta g_{	ext{FA}} = 0.3086 	imes h 	ext{ mGal}$$
+            </div>
+            <div class="calc-process">
+                <p>代入高程 $h = 487.9	ext{ m}$：</p>
+                <p>• $\Delta g_{	ext{FA}} = 0.3086 	imes 487.9 = 150.56594	ext{ mGal}$</p>
+            </div>
+            <div class="result-pill">結果 (ii)：Δg_FA = +150.57 mGal</div>
+        </div>
+
+        <!-- Step iii -->
+        <div class="step-block">
+            <div class="step-header">
+                <span class="step-title">(iii) 布蓋校正 (Bouguer Correction, $\Delta g_{	ext{B}}$)</span>
+                <span class="step-tag">步驟 3：中間岩層質量引力</span>
+            </div>
+            <div class="reason-note">
+                <strong>物理原因：</strong>自由空間校正假設測站與海平面之間是「純空氣」，但實際上這 $487.9	ext{ m}$ 填滿了岩石。這層岩石對測站產生了額外的向下吸引力，使觀測重力偏大。布蓋校正將這層岩石近似為厚度 $h$ 的無限大水平岩板，計算出它所產生的額外引力，後續必須將其<strong>減去</strong>。
+            </div>
+            <div class="formula-box">
+                $$\Delta g_{	ext{B}} = 2\pi G ho_c h pprox 0.04192 	imes ho_c 	imes h 	ext{ mGal}$$
+            </div>
+            <div class="calc-process">
+                <p>代入大陸地殼標準密度 $ho_c = 2.67	ext{ g/cm}^3$ 與高程 $h = 487.9	ext{ m}$：</p>
+                <p>• $\Delta g_{	ext{B}} = 0.04192 	imes 2.67 	imes 487.9 pprox 0.1119264 	imes 487.9 = 54.60889	ext{ mGal}$</p>
+            </div>
+            <div class="result-pill">結果 (iii)：Δg_B = 54.61 mGal</div>
+        </div>
+
+        <!-- Step iv -->
+        <div class="step-block">
+            <div class="step-header">
+                <span class="step-title">(iv) 自由空間重力異常 (Free-Air Gravity Anomaly, $\Delta g_F$)</span>
+                <span class="step-tag">步驟 4：僅校正高度後的異常</span>
+            </div>
+            <div class="reason-note">
+                <strong>物理原因：</strong>將實際觀測重力加上「高度補償（自由空間校正）」歸算至海平面後，再減去該緯度的「理論重力」，即可得到自由空間重力異常。
+            </div>
+            <div class="formula-box">
+                $$\Delta g_F = g_{	ext{obs}} + \Delta g_{	ext{FA}} - g_{	ext{th}}$$
+            </div>
+            <div class="calc-process">
+                <p>代入數值：</p>
+                <p>• $\Delta g_F = 980,717.39 + 150.57 - 980,900.91 = -32.95	ext{ mGal}$</p>
+            </div>
+            <div class="result-pill">結果 (iv)：Δg_F = -32.95 mGal</div>
+        </div>
+
+        <!-- Step v -->
+        <div class="step-block">
+            <div class="step-header">
+                <span class="step-title">(v) 布蓋重力異常 (Bouguer Gravity Anomaly, $\Delta g_B$)</span>
+                <span class="step-tag">步驟 5：扣除地形岩層後的真實地下異常</span>
+            </div>
+            <div class="reason-note">
+                <strong>物理原因：</strong>從自由空間重力異常中，進一步<strong>扣除</strong>測站下方 $487.9	ext{ m}$ 岩板多出來的重力吸引（布蓋校正），才能純粹反映海平面以下地殼內部的密度異常（負值通常代表下方有較厚的低密度地殼山根或沉積盆地）。
+            </div>
+            <div class="formula-box">
+                $$\Delta g_B = \Delta g_F - \Delta g_{	ext{B}} = g_{	ext{obs}} + \Delta g_{	ext{FA}} - \Delta g_{	ext{B}} - g_{	ext{th}}$$
+            </div>
+            <div class="calc-process">
+                <p>代入數值：</p>
+                <p>• $\Delta g_B = -32.95 - 54.61 = -87.56	ext{ mGal}$</p>
+            </div>
+            <div class="result-pill">結果 (v)：Δg_B = -87.56 mGal</div>
+        </div>
+    </section>
+
+    <!-- 四、第 (b) 小題詳細步驟 -->
+    <section class="card">
+        <h2 class="card-title">🌊 四、第 (b) 小題：海洋測站情境重新計算</h2>
+
+        <div class="reason-note" style="margin-bottom: 1.5rem;">
+            <strong>情境轉換核心差異：</strong>測站現在位於<strong>海平面上</strong>（高程 $h = 0	ext{ m}$），且緯度不變，因此理論重力仍為 $g_{	ext{th}} = 980,900.91	ext{ mGal}$，但高程與水下物質組成發生了根本改變。
+        </div>
+
+        <!-- Ocean Free Air -->
+        <div class="step-block">
+            <div class="step-header">
+                <span class="step-title">1. 海洋自由空間重力異常 ($\Delta g_{F,	ext{ocean}}$)</span>
+                <span class="step-tag">高程 h = 0 m</span>
+            </div>
+            <div class="reason-note">
+                <strong>物理原因：</strong>因為測站本身就在海平面上（$h = 0	ext{ m}$），距離地心的高度不需要任何補償，所以自由空間校正 $\Delta g_{	ext{FA}} = 0.3086 	imes 0 = 0	ext{ mGal}$。
+            </div>
+            <div class="formula-box">
+                $$\Delta g_{F,	ext{ocean}} = g_{	ext{obs}} + 0 - g_{	ext{th}}$$
+            </div>
+            <div class="calc-process">
+                <p>代入數值：</p>
+                <p>• $\Delta g_{F,	ext{ocean}} = 980,717.39 - 980,900.91 = -183.52	ext{ mGal}$</p>
+            </div>
+            <div class="result-pill">結果 (b-1)：海洋自由空間重力異常 = -183.52 mGal</div>
+        </div>
+
+        <!-- Ocean Bouguer -->
+        <div class="step-block">
+            <div class="step-header">
+                <span class="step-title">2. 海洋布蓋重力異常 ($\Delta g_{B,	ext{ocean}}$)</span>
+                <span class="step-tag">海水替換為岩石</span>
+            </div>
+            <div class="reason-note">
+                <strong>物理原因（關鍵！符號變為相加）：</strong>海平面以下 $487.9	ext{ m}$ 的空間裡裝的是低密度的「海水」（$ho_w = 1.03	ext{ g/cm}^3$），而不是正常大陸地殼的「岩石」（$ho_c = 2.67	ext{ g/cm}^3$）。這造成海底地形出現了「質量虧損」，使測得的重力偏低。為了消除海水深度的影響，海洋布蓋校正要把這層海水<strong>「替換」成標準岩石</strong>，把少掉的引力<strong>加回來</strong>！
+            </div>
+            <div class="formula-box">
+                $$\Delta g_{B,	ext{ocean}} = \Delta g_{F,	ext{ocean}} + 0.04192 	imes (ho_c - ho_w) 	imes d$$
+            </div>
+            <div class="calc-process">
+                <p>代入岩石密度 $ho_c = 2.67	ext{ g/cm}^3$、海水密度 $ho_w = 1.03	ext{ g/cm}^3$、水深 $d = 487.9	ext{ m}$：</p>
+                <p>• 密度差 $\Deltaho = 2.67 - 1.03 = 1.64	ext{ g/cm}^3$</p>
+                <p>• 海洋布蓋校正量 $\Delta g_{	ext{B,ocean}} = 0.04192 	imes 1.64 	imes 487.9 pprox +33.54	ext{ mGal}$</p>
+                <p>• $\Delta g_{B,	ext{ocean}} = -183.52 + 33.54 = -149.98	ext{ mGal}$</p>
+            </div>
+            <div class="result-pill">結果 (b-2)：海洋布蓋重力異常 = -149.98 mGal</div>
+        </div>
+    </section>
+
+    <!-- 五、最終結果總表 -->
+    <section class="card">
+        <h2 class="card-title">📊 五、最終計算結果總整理</h2>
+        <table class="summary-table">
+            <thead>
+                <tr>
+                    <th>題號與項目</th>
+                    <th>符號</th>
+                    <th>計算數值 (IGF 1967)</th>
+                    <th>物理意義簡述</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>(a)-i 理論重力</strong></td>
+                    <td class="mono">$g_{	ext{th}}$</td>
+                    <td class="mono">980,900.91 mGal</td>
+                    <td>北緯 $48.1195^\circ$ 海平面標準重力值</td>
+                </tr>
+                <tr>
+                    <td><strong>(a)-ii 自由空間校正</strong></td>
+                    <td class="mono">$\Delta g_{	ext{FA}}$</td>
+                    <td class="mono">+150.57 mGal</td>
+                    <td>補償高程 $487.9	ext{ m}$ 遠離地心損失的重力</td>
+                </tr>
+                <tr>
+                    <td><strong>(a)-iii 布蓋校正</strong></td>
+                    <td class="mono">$\Delta g_{	ext{B}}$</td>
+                    <td class="mono">54.61 mGal</td>
+                    <td>測站下方 $487.9	ext{ m}$ 岩石板層產生的額外引力</td>
+                </tr>
+                <tr>
+                    <td><strong>(a)-iv 陸地自由空間異常</strong></td>
+                    <td class="mono">$\Delta g_F$</td>
+                    <td class="mono">-32.95 mGal</td>
+                    <td>僅做高度校正後的重力異常</td>
+                </tr>
+                <tr>
+                    <td><strong>(a)-v 陸地布蓋重力異常</strong></td>
+                    <td class="mono">$\Delta g_B$</td>
+                    <td class="mono">-87.56 mGal</td>
+                    <td>扣除地形岩層引力後的地下真實重力異常</td>
+                </tr>
+                <tr>
+                    <td><strong>(b)-1 海洋自由空間異常</strong></td>
+                    <td class="mono">$\Delta g_{F,	ext{ocean}}$</td>
+                    <td class="mono">-183.52 mGal</td>
+                    <td>海平面高程為 0，無需高度校正</td>
+                </tr>
+                <tr>
+                    <td><strong>(b)-2 海洋布蓋重力異常</strong></td>
+                    <td class="mono">$\Delta g_{B,	ext{ocean}}$</td>
+                    <td class="mono">-149.98 mGal</td>
+                    <td>將 $487.9	ext{ m}$ 海水替換為岩石（+33.54 mGal）後的異常</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer>
+        地球物理學重力探勘解析網頁 · 內建 MathJax 數學排版引擎，可直接於瀏覽器開啟或嵌入專案網站
+    </footer>
+</div>
+
+</body>
+</html>
